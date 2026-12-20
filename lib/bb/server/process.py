@@ -50,6 +50,31 @@ def serverlog(msg):
 # When we have lockfile issues, try and find infomation about which process is
 # using the lockfile
 #
+#def get_lockfile_process_msg(lockfile):
+#    # Some systems may not have lsof available
+#    procs = None
+#    try:
+#        procs = subprocess.check_output(["lsof", '-w', lockfile], stderr=subprocess.STDOUT)
+#    except subprocess.CalledProcessError:
+#        # File was deleted?
+#        pass
+#    except OSError as e:
+#        if e.errno != errno.ENOENT:
+#            raise
+#    if procs is None:
+#        # Fall back to fuser if lsof is unavailable
+#        try:
+#            procs = subprocess.check_output(["fuser", '-v', lockfile], stderr=subprocess.STDOUT)
+#        except subprocess.CalledProcessError:
+#            # File was deleted?
+#            pass
+#        except OSError as e:
+#            if e.errno != errno.ENOENT:
+#                raise
+#    if procs:
+#        return procs.decode("utf-8")
+#    return None
+
 def get_lockfile_process_msg(lockfile):
     # Some systems may not have lsof available
     procs = None
@@ -59,7 +84,7 @@ def get_lockfile_process_msg(lockfile):
         # File was deleted?
         pass
     except OSError as e:
-        if e.errno != errno.ENOENT:
+        if e.errno not in (errno.ENOENT, errno.EACCES):
             raise
     if procs is None:
         # Fall back to fuser if lsof is unavailable
@@ -69,11 +94,12 @@ def get_lockfile_process_msg(lockfile):
             # File was deleted?
             pass
         except OSError as e:
-            if e.errno != errno.ENOENT:
+            if e.errno not in (errno.ENOENT, errno.EACCES):
                 raise
     if procs:
         return procs.decode("utf-8")
     return None
+
 
 class idleFinish():
     def __init__(self, msg):
